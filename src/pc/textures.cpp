@@ -9,6 +9,9 @@
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_stdinc.h>
+#if defined(__ANDROID__)
+#include <SDL3/SDL_system.h>
+#endif
 
 #include <filesystem>
 #include <string>
@@ -21,6 +24,21 @@ std::string s_textures_dir_str;
 bool s_initialized = false;
 
 std::filesystem::path resolve_texture_directory() {
+#if defined(__ANDROID__)
+    // HD fork: use the app's external files dir (Android/data/<pkg>/files/textures)
+    // so packs can be copied with a file manager or adb.
+    {
+        const char* ext = SDL_GetAndroidExternalStoragePath();
+        if (ext != nullptr) {
+            std::filesystem::path ext_dir = std::filesystem::path(ext) / "textures";
+            std::error_code ec0;
+            std::filesystem::create_directories(ext_dir, ec0);
+            if (std::filesystem::is_directory(ext_dir, ec0)) {
+                return ext_dir;
+            }
+        }
+    }
+#endif
     // 1. On Linux/Windows, user data dir is pc_get_pref_path().
     //    Use a "textures" subdirectory there: <prefPath>/textures
     std::filesystem::path user_dir;
